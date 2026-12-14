@@ -1010,18 +1010,18 @@ function showHand(from,to){const o=overlay(`<div class="cer-in"><div class="cer-
   setTimeout(()=>burst(o.querySelector(".h-to")),1700)}
 
 /* ===== badges ===== */
-const BADGES=[["crown","👑","אלוף שבוע","המטורף של השבוע"],["streak","🔥","רצף","המטורף של השבוע פעמיים ברצף"],["c10","💯","מטורף מוסמך","קיבל 10 פלוסים"],["c50","🚀","מקרה אבוד","קיבל 50 פלוסים"],["giver","🚨","השוטר של החודש","נתן הכי הרבה פלוסים החודש"],["first","⚡","פותח החודש","המטורף הראשון של החודש"],["all","🎯","אף אחד לא חסין","נתן פלוס לכל אחד בחבורה"],["owl","🦉","ינשוף לילה","השתגע בין חצות ל-5 בבוקר"],["lawyer","⚖️","עורך דין","ביטל פלוס בערעור"]];
-function badgesOf(id){const got=new Set(),recv=events.filter(e=>e.target_id===id);let wins=0,run=0,best=0;
+const BADGES=[["crown","👑","אלוף שבוע","המטורף של השבוע"],["streak","🔥","רצף","המטורף של השבוע פעמיים ברצף"],["c10","💯","מטורף מוסמך","קיבל 10 פלוסים"],["c50","🚀","מקרה אבוד","קיבל 50 פלוסים"],["giver","🚨","השוטר של השבוע","נתן הכי הרבה פלוסים בשבוע"],["first","⚡","פותח השבוע","המטורף הראשון של השבוע"],["all","🎯","אף אחד לא חסין","נתן פלוס לכל אחד בחבורה"],["owl","🦉","ינשוף לילה","השתגע בין חצות ל-5 בבוקר"],["lawyer","⚖️","עורך דין","ביטל פלוס בערעור"]];
+function badgesOf(id){const got=new Set(),C=weekStart(0),P=weekStart(1),E=events.filter(e=>ts(e)<C),recv=E.filter(e=>e.target_id===id);let wins=0,run=0,best=0;
   for(let n=1;n<=26;n++){const w=weekWinners(n);if(w.ids.includes(id)){wins++;run++;best=Math.max(best,run)}else run=0}
   if(wins)got.add("crown");if(best>=2)got.add("streak");if(recv.length>=10)got.add("c10");if(recv.length>=50)got.add("c50");
-  const ms=since("month"),giv={},mo=events.filter(e=>ts(e)>=ms);mo.forEach(e=>giv[e.by_id]=(giv[e.by_id]||0)+1);const gm=Math.max(0,...Object.values(giv));
-  if(gm>0&&giv[id]===gm)got.add("giver");if(mo.length&&mo[mo.length-1].target_id===id)got.add("first");
-  const others=members.filter(m=>m.id!==id);if(others.length&&others.every(m=>events.some(e=>e.by_id===id&&e.target_id===m.id)))got.add("all");
-  if(recv.some(e=>ilParts(ts(e)).h<5))got.add("owl");if(appeals.some(a=>a.target_id===id&&a.status==="cancelled"))got.add("lawyer");
+  const lw=E.filter(e=>ts(e)>=P),giv={};lw.forEach(e=>giv[e.by_id]=(giv[e.by_id]||0)+1);const gm=Math.max(0,...Object.values(giv));
+  if(gm>0&&giv[id]===gm)got.add("giver");if(lw.length&&lw[lw.length-1].target_id===id)got.add("first");
+  const others=members.filter(m=>m.id!==id);if(others.length&&others.every(m=>E.some(e=>e.by_id===id&&e.target_id===m.id)))got.add("all");
+  if(recv.some(e=>ilParts(ts(e)).h<5))got.add("owl");if(appeals.some(a=>a.target_id===id&&a.status==="cancelled"&&a.resolved_at&&Date.parse(a.resolved_at)<C))got.add("lawyer");
   return{got,wins}}
 function badgesHTML(id,showLocked){const {got,wins}=badgesOf(id),list=BADGES.filter(b=>showLocked||got.has(b[0])).sort((a,b)=>got.has(b[0])-got.has(a[0]));
   if(!got.size&&!showLocked)return `<p class="nob">${funnyH("badges")}</p>`;
-  return `<div class="bdg">${list.map(([k,e,t,d])=>`<span class="bd${got.has(k)?"":" off"}"><i aria-hidden="true">${e}</i><b>${esc(t)}${k==="crown"&&wins>1?` ×${wins}`:""}</b><small>${esc(d)}</small></span>`).join("")}</div>${showLocked?`<p class="ph">${got.size} מתוך ${BADGES.length} תגים</p>`:""}`}
+  return `<div class="bdg">${list.map(([k,e,t,d])=>`<span class="bd${got.has(k)?"":" off"}"><i aria-hidden="true">${e}</i><b>${esc(t)}${k==="crown"&&wins>1?` ×${wins}`:""}</b><small>${esc(d)}</small></span>`).join("")}</div>${showLocked?`<p class="ph">${got.size} מתוך ${BADGES.length} תגים · מתעדכנים כל מוצ״ש ב-21:00, לפי השבוע שנגמר</p>`:""}`}
 
 /* ===== who gives to whom ===== */
 function mapHTML(k){const from=since(k)||0,c={};let max=0;
